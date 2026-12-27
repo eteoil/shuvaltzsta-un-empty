@@ -14,6 +14,7 @@ import { DungeonState } from './states/DungeonState.js';
 import { MenuState } from './states/MenuState.js';
 import { TalkState } from './states/TalkState.js';
 import { loadOptions } from './core/Options.js';
+import { loadSave, writeSave } from './core/SaveData.js';
 import { cure } from './core/Hero.js';
 import { maxHpOf, setTotalScore } from './core/Level.js';
 import { loadCalendar } from './core/Calendar.js';
@@ -38,6 +39,12 @@ export class Game {
     this.session = null;
     this.options = loadOptions();
     if (this.options.audioOffsetMs != null) this.clock.setOffsetMs(this.options.audioOffsetMs);
+    // セーブデータ（core/SaveData.js）。リズム調整の値がもうある（セーブの仕組みより前に OPTION で測った）なら、初回の調整は済んでいる扱い
+    this.save = loadSave();
+    if (!this.save.system.calibrated && this.options.audioOffsetMs != null) {
+      this.save.system.calibrated = true;
+      writeSave(this.save);
+    }
     // 開発モード：URL に ?dev を付けたときだけ。ポーズメニューでレベルを変えられる
     this.dev = new URLSearchParams(location.search).has('dev');
     this.lastT = 0;

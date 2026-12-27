@@ -1,6 +1,7 @@
 import { STATES } from '../core/constants.js';
 import { COLORS, text, panel } from '../core/draw.js';
 import { saveOptions } from '../core/Options.js';
+import { writeSave } from '../core/SaveData.js';
 
 const BPM = 100;
 const WARMUP = 4;      // 最初の数拍は数えない（入りの迷い）
@@ -10,13 +11,15 @@ const LOOKAHEAD = 0.3; // クリック音を予約しておく先読み（秒）
 // リズム調整。一定のテンポで鳴るクリックに合わせて A（か B）を押してもらい、
 // 「ブラウザが教えてくれる遅れ」との差を測って audioOffsetMs にする。
 // 測れるのは「音が耳に届くまで」と「押してからゲームに届くまで」の合計（タップテストでは分けられない）。
-// 画面は拍に合わせて光らせない。目で合わせると音の遅れが測れなくなるため
+// 画面は拍に合わせて光らせない。目で合わせると音の遅れが測れなくなるため。
+// first：初回起動のとき（TitleState から）。B でやめると、次に起動したときにまた出る
 export class CalibrationState {
   name = STATES.MENU;
 
-  constructor(game, onDone) {
+  constructor(game, onDone, { first = false } = {}) {
     this.game = game;
     this.onDone = onDone;
+    this.first = first;
     this.spb = 60 / BPM;
     this.zero = null;      // 1拍目のクリックが鳴る AudioContext 時刻（予約時刻）
     this.next = 0;         // 次に予約するクリックの番号
@@ -71,6 +74,9 @@ export class CalibrationState {
       options.audioOffsetMs = this.result;
       clock.setOffsetMs(this.result);
       saveOptions(options);
+      // 値を決めたら、初回の調整は済み（OPTION から測った場合も）
+      this.game.save.system.calibrated = true;
+      writeSave(this.game.save);
       this.game.sfx.play('confirm');
     } else {
       this.game.sfx.play('select');
@@ -86,6 +92,7 @@ export class CalibrationState {
     g.fillRect(0, 0, W, H);
     panel(g, 40, 24, W - 80, H - 48);
     text(g, 'リズム調整', W / 2, 38, { size: 24, color: COLORS.brass, align: 'center' });
+    if (this.first) text(g, 'はじめに、音と操作のずれを測ります', W / 2, 66, { size: 14, align: 'center', color: COLORS.muted });
     if (this.result === null) {
       const lines = this.zero === null
         ? ['ボタンを押すと始まります']
@@ -93,7 +100,7 @@ export class CalibrationState {
       lines.forEach((l, i) => text(g, l, W / 2, 96 + i * 24, { align: 'center' }));
       const counted = this.samples.length;
       text(g, `${counted} / ${TAPS}`, W / 2, 190, { size: 24, align: 'center', color: COLORS.signal });
-      text(g, 'B：やめる', W / 2, 240, { size: 14, align: 'center', color: COLORS.muted });
+      text(g, this.first ? 'B：あとで（次の起動でまた出ます）' : 'B：やめる', W / 2, 240, { size: 14, align: 'center', color: COLORS.muted });
     } else {
       const sign = this.result > 0 ? '+' : '';
       text(g, `${sign}${this.result} ms`, W / 2, 110, { size: 32, align: 'center', color: COLORS.perfect });

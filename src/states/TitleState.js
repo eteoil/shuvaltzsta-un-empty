@@ -1,6 +1,7 @@
 import { STATES } from '../core/constants.js';
 import { text, sprite } from '../core/draw.js';
 import { OptionState } from './OptionState.js';
+import { CalibrationState } from './CalibrationState.js';
 
 const PAPER = '#fbf7ee';
 const INK = '#3a2c24';
@@ -9,7 +10,7 @@ const FADED = '#b3a595';
 const MENU = { x: 322, y: 180, step: 16 };
 const SOON_MS = 1200;
 
-// 線画のタイトル。PRESS START → START でメニュー（NEW GAME / LOAD DATA / OPTION）
+// 線画のタイトル。PRESS START → START でメニュー（NEW GAME / LOAD DATA / OPTION）。初回起動ならメニューの前にリズム調整
 export class TitleState {
   name = STATES.TITLE;
 
@@ -33,6 +34,8 @@ export class TitleState {
         if (btn !== 'start') continue;
         this.phase = 'menu';
         this.game.sfx.play('confirm');
+        // 初回起動（セーブデータにリズム調整の記録が無い）なら、メニューの前にリズム調整（プロット「初回起動時は強制的にリズム調整開始」）
+        if (!this.game.save.system.calibrated) this.game.states.push(new CalibrationState(this.game, null, { first: true }));
         return;
       }
       if (btn === 'up' || btn === 'down') {
