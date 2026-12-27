@@ -10,8 +10,26 @@ export class BeatManager {
   // beatZeroTime：Beat 0 の音が出力される AudioContext 上の時刻
   start(beatZeroTime) {
     this.battleStartTime = beatZeroTime;
-    // outputLatency は毎フレーム揺れるので、戦闘中は開始時の値で固定する
+    // outputLatency は毎フレーム揺れるので、戦闘中は固定する。
+    // ただし開始の瞬間は AudioContext を動かし直した直後のことがあり、値が落ち着いているか分からない。
+    // READY（ノーツが来る前）でもう一度だけ読み直す（refreshLatency）
     this.latency = this.clock.latency;
+    this.logLatency('start');
+  }
+
+  // ノーツが来る前に1度だけ呼ぶ。5ms 以上ちがっていたら、新しい値に合わせる
+  refreshLatency() {
+    const next = this.clock.latency;
+    const moved = Math.abs(next - this.latency) * 1000;
+    this.logLatency(`ready（前回との差 ${moved.toFixed(1)}ms）`);
+    if (moved >= 5) this.latency = next;
+  }
+
+  // 実機で値を確かめるためのログ。確かめ終わったら消してよい
+  logLatency(when) {
+    const c = this.clock.ctx;
+    const ms = (s) => ((s || 0) * 1000).toFixed(1);
+    console.info(`[latency] ${when}: base ${ms(c.baseLatency)}ms / output ${ms(c.outputLatency)}ms / 調整 ${this.clock.offsetMs}ms → 合計 ${ms(this.clock.latency)}ms`);
   }
 
   beatToTime(beat) {

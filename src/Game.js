@@ -37,6 +37,7 @@ export class Game {
     this.states = new StateMachine();
     this.session = null;
     this.options = loadOptions();
+    if (this.options.audioOffsetMs != null) this.clock.setOffsetMs(this.options.audioOffsetMs);
     // 開発モード：URL に ?dev を付けたときだけ。ポーズメニューでレベルを変えられる
     this.dev = new URLSearchParams(location.search).has('dev');
     this.lastT = 0;

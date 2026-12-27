@@ -21,7 +21,7 @@ python3 -m http.server 8000
 
 ## 操作
 
-画面下のボタン（クリック・タップ）かキーボード。PC ではボタンの横に対応するキーが表示される。矢印キーで動かすなら左手で X・Z、WASD で動かすなら右手で K・J が A・B になる。タイトルでは START で PRESS START からメニューへ進み、NEW GAME を選ぶ。OPTION ではチートモードを切り替えられる（ポーズメニューからも切り替えられる。下の「チートモード」）。左上のランプはボタンを押している間だけ光る。
+画面下のボタン（クリック・タップ）かキーボード。PC ではボタンの横に対応するキーが表示される。矢印キーで動かすなら左手で X・Z、WASD で動かすなら右手で K・J が A・B になる。タイトルでは START で PRESS START からメニューへ進み、NEW GAME を選ぶ。OPTION ではチートモードを切り替えられる（ポーズメニューからも切り替えられる。下の「チートモード」）。「リズム調整」では、A でクリック音に合わせて16回押すテストをして音ズレを測り、◀▶ で 5ms ずつ直せる（このブラウザに覚える）。左上のランプはボタンを押している間だけ光る。
 
 | ボタン | キーボード | 探索 | 戦闘 |
 | --- | --- | --- | --- |
@@ -188,13 +188,13 @@ src/
     Judge.js          判定ウィンドウ（ms）
     Hero.js           主人公の HP と毒の変化（毒の進み・チートモードの自動回復とダメージ倍率）
     Level.js          総スコアからレベルと最大HPを出す。総スコアを変えるときは必ずここを通す
-    Options.js        オプション（チートモード）の読み書き。localStorage に覚える
+    Options.js        オプション（チートモード・リズム調整の値）の読み書き。localStorage に覚える
     icons.js          マップに落ちている物と出口の目印の仮の絵
     Pickups.js        マップに落ちている物（置く・拾う・また現れる）。町とダンジョンで共通
   states/             TITLE / TOWN / FIELD / DUNGEON / DIALOG / RHYTHM_BATTLE / SHOP / MENU / MINIGAME（憲法①）
                       FieldState は町（TOWN）の探索、BattleState は1対1の戦闘、DungeonState はダンジョン（BattleState が土台）、
                       TalkState は NPC との会話（選択肢・鑑定・交換）、ShopState はお店、CafeJobState はアルバイト、
-                      OptionState はタイトルの OPTION
+                      OptionState はタイトルの OPTION、CalibrationState は OPTION から開くリズム調整
 data/
   gameConfig.json     ゲーム性に関わる定数はすべてここ（憲法⑯）
   sprites.json        ドット絵の大きさ・足元の位置・ファイル
@@ -226,11 +226,11 @@ Pattern (JSON) ──敵AIが選ぶ──▶ EventTrack ──Sequencer が読�
 ```
 
 1. 戦闘開始時に曲を予約し、その時刻を Beat 0 にする。
-2. 毎フレーム、`AudioContext.currentTime` から現在 Beat を出す（出力遅延ぶん後ろへずらす）。
+2. 毎フレーム、`AudioContext.currentTime` から現在 Beat を出す（出力遅延ぶん後ろへずらす）。出力遅延は、ブラウザが教えてくれる値（`baseLatency` + `outputLatency`）にリズム調整の値を足したもの。戦闘開始時に固定し、READY で一度だけ読み直す。
 3. `Sequencer` が確定済み区間（現在 + `lookaheadBeats`）を進め、区間に入ったイベントは `prepare`（音の予約）、Beat を超えたものは `fire`（演出と判定の受付）。
 4. 敵のイベント列の末尾が `現在 + lookaheadBeats + refillMarginBeats` より手前に来たら、敵AIが次の Pattern を選んで確定済み区間の先に足す。
 5. `enemy.move` の移動先と、`enemy.attack` / `enemy.feint` の攻撃範囲は、確定済み区間に入った瞬間（`prepare`）に、その時のプレイヤーの位置から決める。以後は変えないので、予告されたマスがあとからずれることはない。
-6. 入力は押した時刻でイベントと突き合わせる。拍の瞬間に攻撃範囲の中にいて、判定ウィンドウのうちに避けも逃げもしなかったら被弾。
+6. 入力は押した時刻でイベントと突き合わせる。押した時刻は、イベントの `timeStamp` から「押してから今までの時間」を出し、今の `AudioContext.currentTime` から引いて求める（主処理が詰まっても遅れて記録されない）。拍の瞬間に攻撃範囲の中にいて、判定ウィンドウのうちに避けも逃げもしなかったら被弾。
 7. どちらかの HP が 0 になったら、確定済み区間の先の小節頭に `system.finish` を載せる。`bgm.outro` は、そこから先で曲がアウトロへ自然につながる小節頭（`outroJoinBars`）に載せ、曲はそこで切り替わる。
 
 EventTrack は `system`（`system.*` と `bgm.*`）が1本と、敵の一団ごとに `enemy:一団のid` が1本ずつ。一団は HP と敵AI と EventTrack を1つずつ持つ（1対1の戦闘は1つ。チャック＆ジッパーは2人で1つ。ダンジョンはスライム1匹ごとに1つ）。`fx.*` は Pattern に混ぜてよく、ゲーム性には影響しない。

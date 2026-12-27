@@ -60,7 +60,7 @@ export class Input {
       const btn = KEYMAP[e.code];
       if (!btn) return;
       e.preventDefault();
-      if (!e.repeat) this.press(btn);
+      if (!e.repeat) this.press(btn, e.timeStamp);
     });
     window.addEventListener('keyup', (e) => {
       const btn = KEYMAP[e.code];
@@ -78,7 +78,7 @@ export class Input {
       e.preventDefault();
       e.target.setPointerCapture?.(e.pointerId);
       this.pointers.set(e.pointerId, btn);
-      this.press(btn);
+      this.press(btn, e.timeStamp);
     });
     // 指を十字ボタンの上で滑らせたら、押している方向を切り替える
     root.addEventListener('pointermove', (e) => {
@@ -103,14 +103,27 @@ export class Input {
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  press(btn) {
+  // stamp：イベントの timeStamp（performance.now() と同じ時計の ms）。
+  // 受け取った瞬間の currentTime は、描画や GC で主処理が詰まったぶん遅れるので、
+  // 「押してから今までに過ぎた時間」を今の AudioContext 時刻から引いて、押した瞬間の時刻に直す
+  press(btn, stamp) {
     this.clock.unlock();
     const n = this.held.get(btn) || 0;
     this.held.set(btn, n + 1);
     if (n > 0) return;
-    this.queue.push({ btn, t: this.clock.now });
+    this.queue.push({ btn, t: this.eventTime(stamp) });
     this.buttons.get(btn)?.classList.add('on');
     this.led?.classList.add('on');
+  }
+
+  eventTime(stamp) {
+    const now = this.clock.now;
+    // 止まっている時計（音の許可待ち・ポーズ中）からは引かない。stamp が無い（指を滑らせた）ときもそのまま
+    if (stamp == null || !this.clock.running) return now;
+    const lag = (performance.now() - stamp) / 1000;
+    // 未来の値や、古すぎる値（250ms 超）は信用しない。環境によって時計の扱いが違うことへの保険
+    if (!(lag >= 0 && lag < 0.25)) return now;
+    return now - lag;
   }
 
   release(btn) {

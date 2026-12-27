@@ -385,6 +385,7 @@ export class BattleState {
     switch (ev.type) {
       case 'system.phase':
         if (p.phase === 'fight') this.phase = 'fight';
+        if (p.phase === 'ready') this.beats.refreshLatency();
         this.banner = { text: p.phase === 'fight' ? 'FIGHT!' : 'READY', beat: ev.beat };
         break;
       case 'system.finish':

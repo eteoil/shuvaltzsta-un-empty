@@ -1,7 +1,8 @@
-// オプション（いまはチートモードだけ）。セーブデータとは別に、このブラウザに覚えておく。
+// オプション（チートモードとリズム調整）。セーブデータとは別に、このブラウザに覚えておく。
 // localStorage が使えない環境（プライベートブラウズなど）では、その回かぎりの設定になる
 const KEY = 'shuvaltzsta-un-empty.options';
-const DEFAULTS = { cheat: false };
+// audioOffsetMs：リズム調整の値（ms）。null なら gameConfig.json の audioOffsetMs を使う
+const DEFAULTS = { cheat: false, audioOffsetMs: null };
 
 export function loadOptions() {
   try {

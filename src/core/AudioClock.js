@@ -7,6 +7,7 @@ export class AudioClock {
     this.ctx = new AC({ latencyHint: 'interactive' });
     this.master = this.ctx.createGain();
     this.master.connect(this.ctx.destination);
+    // リズム調整の値。オプションに覚えた値があれば Game が setOffsetMs で上書きする
     this.offsetSec = (config.audioOffsetMs || 0) / 1000;
     this.paused = false;
     // 画面操作の効果音用。ポーズで ctx を止めている間も鳴らせるよう、こちらは止めない。
@@ -25,9 +26,22 @@ export class AudioClock {
     return this.ctx.state === 'running';
   }
 
+  // ブラウザが教えてくれる遅れ（推定値）。Safari 18.4 より前などでは outputLatency が無く 0 になる
+  get reportedLatency() {
+    return (this.ctx.baseLatency || 0) + (this.ctx.outputLatency || 0);
+  }
+
   // スケジュールした音が耳に届くまでの遅れ。判定と表示はこのぶん後ろへずらす
   get latency() {
-    return (this.ctx.baseLatency || 0) + (this.ctx.outputLatency || 0) + this.offsetSec;
+    return this.reportedLatency + this.offsetSec;
+  }
+
+  get offsetMs() {
+    return Math.round(this.offsetSec * 1000);
+  }
+
+  setOffsetMs(ms) {
+    this.offsetSec = ms / 1000;
   }
 
   // ブラウザは操作の中でしか音を鳴らせないので、入力のたびに呼ぶ
