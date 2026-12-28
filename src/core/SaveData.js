@@ -5,17 +5,20 @@
 //   v        形の版。形を変えたら VERSION を上げて、migrate で古い形を新しい形に直す
 //   savedAt  最後に書いた時刻（ms）
 //   system   ゲームの進みとは関係ない記録
-//     calibrated  初回のリズム調整を済ませたか（済ませていなければ、PRESS START のあとにリズム調整を出す）
+//     calibrated    初回のリズム調整を済ませたか（済ませていなければ、PRESS START のあとにリズム調整を出す）
+//     askedInstall  ブラウザで開いたときの「ホーム画面に追加しますか？」に答えて、ブラウザのまま進んだか
 //   game は、ゲームの進み（session）をセーブできるようになったらここへ足す（TODO.md）
 //
 // 消えることがある場面（どれも、消えたら「初めて起動した」扱いに戻るだけで、遊べなくはならない）
 //   ・localStorage が使えない環境では、その回かぎり
 //   ・iPhone などの Safari では、Safari を使った7日のあいだ一度もこのサイトを開かないと消える。
 //     ホーム画面に追加した Web アプリは Safari とは別の数え方で、使っていれば消えない（保存場所も Safari とは別）
+import { isStandalone } from './Install.js';
+
 const KEY = 'shuvaltzsta-un-empty.save';
 const VERSION = 1;
 
-const fresh = () => ({ v: VERSION, savedAt: 0, system: { calibrated: false } });
+const fresh = () => ({ v: VERSION, savedAt: 0, system: { calibrated: false, askedInstall: false } });
 
 export function loadSave() {
   try {
@@ -53,8 +56,7 @@ let asked = false;
 function requestPersist() {
   if (asked) return;
   asked = true;
-  const standalone = navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
-  if (!standalone || !navigator.storage?.persist) return;
+  if (!isStandalone() || !navigator.storage?.persist) return;
   navigator.storage.persisted()
     .then((done) => done || navigator.storage.persist())
     .catch(() => {});

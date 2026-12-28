@@ -189,13 +189,15 @@ src/
     Hero.js           主人公の HP と毒の変化（毒の進み・チートモードの自動回復とダメージ倍率）
     Level.js          総スコアからレベルと最大HPを出す。総スコアを変えるときは必ずここを通す
     Options.js        オプション（チートモード・リズム調整の値）の読み書き。localStorage に覚える
-    SaveData.js       セーブデータ（いまは初回のリズム調整を済ませたかだけ）の読み書き。localStorage に覚える
+    SaveData.js       セーブデータ（いまは初回のリズム調整と、ホーム画面への追加を聞いたかだけ）の読み書き。localStorage に覚える
+    Install.js        ホーム画面への追加（ホーム画面から開いたか・Chrome などの追加の確認）
     icons.js          マップに落ちている物と出口の目印の仮の絵
     Pickups.js        マップに落ちている物（置く・拾う・また現れる）。町とダンジョンで共通
   states/             TITLE / TOWN / FIELD / DUNGEON / DIALOG / RHYTHM_BATTLE / SHOP / MENU / MINIGAME（憲法①）
                       FieldState は町（TOWN）の探索、BattleState は1対1の戦闘、DungeonState はダンジョン（BattleState が土台）、
                       TalkState は NPC との会話（選択肢・鑑定・交換）、ShopState はお店、CafeJobState はアルバイト、
-                      OptionState はタイトルの OPTION、CalibrationState はリズム調整（初回起動の PRESS START のあとと、OPTION から開く）
+                      OptionState はタイトルの OPTION、CalibrationState はリズム調整（初回起動の PRESS START のあとと、OPTION から開く）、
+                      InstallState は初回にブラウザで開いたときの「ホーム画面に追加しますか？」
 data/
   gameConfig.json     ゲーム性に関わる定数はすべてここ（憲法⑯）
   sprites.json        ドット絵の大きさ・足元の位置・ファイル

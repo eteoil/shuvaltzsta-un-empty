@@ -2,6 +2,8 @@ import { STATES } from '../core/constants.js';
 import { text, sprite } from '../core/draw.js';
 import { OptionState } from './OptionState.js';
 import { CalibrationState } from './CalibrationState.js';
+import { InstallState } from './InstallState.js';
+import { isStandalone } from '../core/Install.js';
 
 const PAPER = '#fbf7ee';
 const INK = '#3a2c24';
@@ -10,7 +12,7 @@ const FADED = '#b3a595';
 const MENU = { x: 322, y: 180, step: 16 };
 const SOON_MS = 1200;
 
-// 線画のタイトル。PRESS START → START でメニュー（NEW GAME / LOAD DATA / OPTION）。初回起動ならメニューの前にリズム調整
+// 線画のタイトル。PRESS START → START でメニュー（NEW GAME / LOAD DATA / OPTION）。初回起動ならメニューの前にホーム画面への追加の案内とリズム調整
 export class TitleState {
   name = STATES.TITLE;
 
@@ -34,8 +36,7 @@ export class TitleState {
         if (btn !== 'start') continue;
         this.phase = 'menu';
         this.game.sfx.play('confirm');
-        // 初回起動（セーブデータにリズム調整の記録が無い）なら、メニューの前にリズム調整（プロット「初回起動時は強制的にリズム調整開始」）
-        if (!this.game.save.system.calibrated) this.game.states.push(new CalibrationState(this.game, null, { first: true }));
+        this.firstRun();
         return;
       }
       if (btn === 'up' || btn === 'down') {
@@ -50,6 +51,17 @@ export class TitleState {
         this.phase = 'press';
       }
     }
+  }
+
+  // 初回起動（セーブデータにリズム調整の記録が無い）なら、メニューの前にリズム調整（プロット「初回起動時は強制的にリズム調整開始」）。
+  // ブラウザで開いていて、まだ聞いていなければ、その前にホーム画面への追加をすすめる（InstallState）
+  firstRun() {
+    const { game } = this;
+    const system = game.save.system;
+    if (system.calibrated) return;
+    const calibrate = () => game.states.push(new CalibrationState(game, null, { first: true }));
+    if (isStandalone() || system.askedInstall) calibrate();
+    else game.states.push(new InstallState(game, calibrate));
   }
 
   newGame() {
